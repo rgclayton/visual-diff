@@ -1,0 +1,68 @@
+name: C2 visual diff
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Milo branch to compare against stage'
+        required: true
+        type: string
+      pages:
+        description: 'Comma-separated page ids (blank = all)'
+        required: false
+        type: string
+      viewports:
+        description: 'Comma-separated viewports (blank = all)'
+        required: false
+        type: string
+
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npx playwright install --with-deps chromium
+
+      - name: Run diff
+        id: diff
+        continue-on-error: true
+        # Inputs go through env, not ${{ }} in the script, to avoid shell injection.
+        env:
+          BRANCH: ${{ inputs.branch }}
+          PAGES: ${{ inputs.pages }}
+          VIEWPORTS: ${{ inputs.viewports }}
+        run: |
+          args=(--branch "$BRANCH" --out out/report)
+          [ -n "$PAGES" ] && args+=(--pages "$PAGES")
+          [ -n "$VIEWPORTS" ] && args+=(--viewports "$VIEWPORTS")
+          node src/cli.js "${args[@]}"
+
+      - name: Summary
+        if: always()
+        run: |
+          node -e "
+            const r = require('./out/report/report.json');
+            const lines = ['## C2 visual diff: stage vs ' + r.branch, '',
+              r.counts.changed + ' changed · ' + r.counts.error + ' errors · ' + r.counts.same + ' unchanged', '',
+              '| Page | Viewport | Status | Diff |', '|---|---|---|---|',
+              ...r.results.filter(x => x.status !== 'same').map(x =>
+                '| ' + x.page + ' | ' + x.viewport + ' | ' + x.status + ' | ' +
+                (x.diffRatio != null ? (x.diffRatio * 100).toFixed(3) + '%' : x.error) + ' |')];
+            require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n'));
+          "
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-visual-diff-report
+          path: out/report
+          retention-days: 14

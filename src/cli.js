@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { run } from './core/run.js';
+
+const HELP = `Usage: c2-diff --branch <milo-branch> [options]
+
+  --branch, -b    Milo branch to compare against stage (or "local")
+  --pages, -p     Comma-separated page ids from the config
+  --blocks        Comma-separated block names (runs pages using them)
+  --viewports     Comma-separated viewport names (default: all)
+  --config, -c    Config path (default: config/pages.json)
+  --out, -o       Output directory (default: out/<branch>-<timestamp>)
+
+Exit codes: 0 no changes, 1 visual changes, 2 errors.`;
+
+const list = (v) => (v ? v.split(',').map((s) => s.trim()).filter(Boolean) : undefined);
+
+const { values } = parseArgs({
+  options: {
+    branch: { type: 'string', short: 'b' },
+    pages: { type: 'string', short: 'p' },
+    blocks: { type: 'string' },
+    viewports: { type: 'string' },
+    config: { type: 'string', short: 'c', default: 'config/pages.json' },
+    out: { type: 'string', short: 'o' },
+    help: { type: 'boolean', short: 'h' },
+  },
+});
+
+if (values.help || !values.branch) {
+  console.log(HELP);
+  process.exit(values.help ? 0 : 2);
+}
+
+const config = JSON.parse(await readFile(resolve(values.config), 'utf8'));
+const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+const outDir = resolve(values.out ?? `out/${values.branch.replace(/[^\w-]/g, '_')}-${stamp}`);
+
+try {
+  const summary = await run(config, {
+    branch: values.branch,
+    only: list(values.pages),
+    blocks: list(values.blocks),
+    viewports: list(values.viewports),
+    outDir,
+    log: (m) => console.log(m),
+  });
+  const { same, changed, error } = summary.counts;
+  console.log(`\n${changed} changed · ${error} errors · ${same} unchanged`);
+  console.log(`Report: ${outDir}/index.html`);
+  process.exit(error ? 2 : changed ? 1 : 0);
+} catch (err) {
+  console.error(err.message);
+  process.exit(2);
+}
