@@ -45,3 +45,29 @@ test('diffPngs pads height changes and flags them', () => {
   assert.equal(d.sizeChanged, true);
   assert.equal(d.diffPixels, 120);
 });
+
+const gray = (w, h, f) => {
+  const p = new PNG({ width: w, height: h });
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const v = f(x, y);
+      p.data.set([v, v, v, 255], (y * w + x) * 4);
+    }
+  }
+  return PNG.sync.write(p);
+};
+const stripes = (offset = 0) => gray(20, 20, (x) => ((x + offset) % 2 ? 255 : 0));
+
+test('diffPngs ignores 1px shifts within shiftTolerance', () => {
+  const d = diffPngs(stripes(), stripes(1));
+  assert.ok(d.rawDiffPixels > 0);
+  assert.equal(d.diffPixels, 0);
+  assert.ok(diffPngs(stripes(), stripes(1), { shiftTolerance: 0 }).diffPixels > 0);
+});
+
+test('diffPngs still counts real changes', () => {
+  assert.equal(diffPngs(gray(10, 10, () => 50), gray(10, 10, () => 200)).diffPixels, 100);
+  assert.ok(diffPngs(stripes(), gray(20, 20, () => 128)).diffPixels > 0);
+  const edge = (at) => gray(20, 10, (x) => (x < at ? 0 : 255));
+  assert.ok(diffPngs(edge(10), edge(13)).diffPixels > 0);
+});

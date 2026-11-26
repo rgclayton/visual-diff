@@ -30,7 +30,10 @@ export async function run(config, { branch, only, blocks, viewports, outDir, log
           // Sequential captures avoid parallel pages starving each other's image loads.
           const base = await capture(browser, { ...opts, url: baselineUrl });
           const cand = await capture(browser, { ...opts, url: candidateUrl });
-          const d = diffPngs(base, cand, { threshold: pageCfg.threshold ?? config.threshold });
+          const d = diffPngs(base, cand, {
+            threshold: pageCfg.threshold ?? config.threshold,
+            shiftTolerance: pageCfg.shiftTolerance ?? config.shiftTolerance,
+          });
           const maxRatio = pageCfg.maxDiffRatio ?? config.maxDiffRatio;
           await Promise.all([
             writeFile(join(outDir, `${id}.baseline.png`), base),
@@ -45,6 +48,7 @@ export async function run(config, { branch, only, blocks, viewports, outDir, log
             candidateUrl,
             status: d.diffRatio > maxRatio || d.sizeChanged ? 'changed' : 'same',
             diffPixels: d.diffPixels,
+            rawDiffPixels: d.rawDiffPixels,
             diffRatio: d.diffRatio,
             sizeChanged: d.sizeChanged,
             baselineSize: d.baselineSize,

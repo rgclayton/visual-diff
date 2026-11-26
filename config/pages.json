@@ -3,6 +3,7 @@
   "baseline": "stage",
   "threshold": 0.1,
   "maxDiffRatio": 0.001,
+  "shiftTolerance": 1,
   "maskVideos": true,
   "viewports": {
     "mobile": {

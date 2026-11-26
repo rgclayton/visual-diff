@@ -27,9 +27,12 @@ try {
     const t = Date.now();
     const shot = await capture(browser, { url, viewport, mask, actions: pageCfg.actions });
     first ??= shot;
-    const { diffPixels } = diffPngs(first, shot, { threshold: config.threshold });
+    const { diffPixels, rawDiffPixels } = diffPngs(first, shot, {
+      threshold: config.threshold,
+      shiftTolerance: pageCfg.shiftTolerance ?? config.shiftTolerance,
+    });
     flaky ||= diffPixels > 0;
-    console.log(`run ${i}: ${diffPixels} px (${Math.round((Date.now() - t) / 1000)}s)`);
+    console.log(`run ${i}: ${diffPixels} px (raw ${rawDiffPixels}) (${Math.round((Date.now() - t) / 1000)}s)`);
   }
 } finally {
   await browser.close();

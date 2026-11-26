@@ -33,6 +33,7 @@ report 0 changes. Run it after changing stabilization or adding pages.
 | `baseline` | Baseline branch (default `stage`) |
 | `threshold` | Per-pixel color tolerance for pixelmatch (0–1) |
 | `maxDiffRatio` | Fraction of changed pixels before a shot counts as `changed` |
+| `shiftTolerance` | Neighbor radius (px) for ignoring sub-pixel edge noise; `0` disables. Hard edges that move by less than this radius are ignored too |
 | `maskVideos` | Mask `<video>` (frames are nondeterministic; box geometry still compared) |
 | `globalMask` | Selectors masked on every page (dynamic prices, promos) |
 | `pages[]` | `id`, `path`, `blocks`, optional `actions`, `mask`, `threshold`, `maxDiffRatio`, `maskVideos`, `disabled` |
@@ -46,7 +47,7 @@ src/core/   pure library — run(config, options) → summary (no process/CLI co
   run.js        orchestrates pages × viewports, writes report.json + index.html
   capture.js    Playwright page load + screenshot
   stabilize.js  freeze animations, prime lazy content, pause videos, wait for fonts/images
-  diff.js       pixelmatch with size padding
+  diff.js       pixelmatch + shift-tolerant noise filter, size padding
   report.js     static HTML report
 src/cli.js  thin CLI wrapper (args, exit codes)
 .github/workflows/visual-diff.yml  thin CI wrapper (manual dispatch for now)
@@ -54,6 +55,20 @@ src/cli.js  thin CLI wrapper (args, exit codes)
 
 The CLI and the Action both call `run()`, so automatic PR runs only need a new
 trigger plus a PR-comment step.
+
+## Stabilization notes
+
+Each of these caused a false "changed" result during the noise checks:
+
+- **Parallel captures** starved image loads, so baseline and candidate are captured one after the other.
+- **Lazy images** may not paint in full-page shots, so all images are forced to load eagerly and decode synchronously.
+- **Deferred chrome** (the global footer logo) appears late, so stabilization waits for the DOM to go quiet and for the image count to stop changing.
+- **Very tall full-page shots** (Bento desktop is about 13,000 px) sometimes dropped image rasters, so pages are captured in 2,000 px slices and stitched together.
+- **Sub-pixel resampling** makes image edges differ slightly between loads. A changed pixel is ignored when it falls within the color range of the other image's neighbors, checked in both directions. The diff image paints those pixels orange, and `report.json` records `rawDiffPixels` (before filtering) alongside `diffPixels`.
+- **Video frames** decode nondeterministically, so videos are masked by default.
+- **`?milolibs=` is ignored on Milo's own site.** Use branch hosts.
+
+Use `npm run flake -- <page-id> <viewport> [runs]` to check a page before trusting it.
 
 ## Roadmap
 
