@@ -3,6 +3,35 @@ import assert from 'node:assert/strict';
 import { PNG } from 'pngjs';
 import { buildUrl, selectPages } from '../src/core/urls.js';
 import { diffPngs } from '../src/core/diff.js';
+import { parsePrRef, resolveBranch, checkBranchHost } from '../src/core/branch.js';
+
+const REPO = 'adobecom/milo';
+const fakeFetch = (status, body = {}) => async () => ({ ok: status < 400, status, json: async () => body });
+
+test('parsePrRef accepts numbers and PR URLs, leaves branch names alone', () => {
+  assert.equal(parsePrRef('7201', REPO), 7201);
+  assert.equal(parsePrRef('#7201', REPO), 7201);
+  assert.equal(parsePrRef('https://github.com/adobecom/milo/pull/7201/files', REPO), 7201);
+  assert.equal(parsePrRef('mwpw-216025-shared-c2-chevron', REPO), null);
+  assert.throws(() => parsePrRef('https://github.com/other/repo/pull/1', REPO), /expected adobecom\/milo/);
+});
+
+test('resolveBranch maps a PR to its head branch and rejects forks', async () => {
+  const head = (fullName) => ({ head: { ref: 'my-branch', repo: { full_name: fullName } } });
+  assert.deepEqual(await resolveBranch('my-branch', { repo: REPO }), { branch: 'my-branch' });
+  assert.deepEqual(
+    await resolveBranch('#5', { repo: REPO, fetchImpl: fakeFetch(200, head(REPO)) }),
+    { branch: 'my-branch', pr: 5 },
+  );
+  await assert.rejects(resolveBranch('5', { repo: REPO, fetchImpl: fakeFetch(200, head('someone/milo')) }), /someone\/milo/);
+  await assert.rejects(resolveBranch('5', { repo: REPO, fetchImpl: fakeFetch(404) }), /HTTP 404/);
+});
+
+test('checkBranchHost fails when the branch has no code', async () => {
+  const cfg = { hostTemplate: 'https://{branch}--milo--adobecom.aem.live', codeProbePath: '/libs/utils/utils.js' };
+  await checkBranchHost(cfg, 'stage', fakeFetch(200));
+  await assert.rejects(checkBranchHost(cfg, 'typo', fakeFetch(404)), /No code found for branch "typo"/);
+});
 
 const png = (w, h, rgb = [255, 255, 255]) => {
   const p = new PNG({ width: w, height: h });

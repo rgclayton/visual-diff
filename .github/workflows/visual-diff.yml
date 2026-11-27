@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        description: 'Milo branch to compare against stage'
+        description: 'Milo branch, PR number, or PR URL (compared against stage)'
         required: true
         type: string
       pages:
@@ -40,18 +40,29 @@ jobs:
           BRANCH: ${{ inputs.branch }}
           PAGES: ${{ inputs.pages }}
           VIEWPORTS: ${{ inputs.viewports }}
+          # Raises the GitHub API rate limit for PR lookups.
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
+          mkdir -p out/report
           args=(--branch "$BRANCH" --out out/report)
           [ -n "$PAGES" ] && args+=(--pages "$PAGES")
           [ -n "$VIEWPORTS" ] && args+=(--viewports "$VIEWPORTS")
-          node src/cli.js "${args[@]}"
+          node src/cli.js "${args[@]}" 2>&1 | tee out/report/run.log
+          exit "${PIPESTATUS[0]}"
 
       - name: Summary
         if: always()
         run: |
           node -e "
+            const fs = require('fs');
+            if (!fs.existsSync('./out/report/report.json')) {
+              const log = fs.existsSync('./out/report/run.log') ? fs.readFileSync('./out/report/run.log', 'utf8').trim() : 'No log';
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+                '## C2 visual diff: run failed before capturing\n\n\`\`\`\n' + log.split('\n').slice(-5).join('\n') + '\n\`\`\`\n');
+              process.exit(0);
+            }
             const r = require('./out/report/report.json');
-            const lines = ['## C2 visual diff: stage vs ' + r.branch, '',
+            const lines = ['## C2 visual diff: stage vs ' + r.branch + (r.pr ? ' (PR #' + r.pr + ')' : ''), '',
               r.counts.changed + ' changed · ' + r.counts.error + ' errors · ' + r.counts.same + ' unchanged', '',
               '| Page | Viewport | Status | Diff |', '|---|---|---|---|',
               ...r.results.filter(x => x.status !== 'same').map(x =>

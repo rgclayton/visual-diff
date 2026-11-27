@@ -1,5 +1,7 @@
 {
+  "repo": "adobecom/milo",
   "hostTemplate": "https://{branch}--milo--adobecom.aem.live",
+  "codeProbePath": "/libs/utils/utils.js",
   "baseline": "stage",
   "threshold": 0.1,
   "maxDiffRatio": 0.001,

@@ -34,7 +34,7 @@ h2 span{font-size:12px;padding:2px 8px;border-radius:10px;background:#eee}
 section{border-top:1px solid #ddd;padding-top:12px;margin-top:24px}
 </style>
 <h1>C2 visual diff</h1>
-<p><b>${esc(summary.baseline)}</b> vs <b>${esc(summary.branch)}</b> · ${esc(summary.createdAt)}</p>
+<p><b>${esc(summary.baseline)}</b> vs <b>${esc(summary.branch)}</b>${summary.pr ? ` (PR #${esc(summary.pr)})` : ''} · ${esc(summary.createdAt)}</p>
 <p>${changed} changed · ${error} errors · ${same} unchanged</p>
 ${rows.map(row).join('\n')}
 </html>`;

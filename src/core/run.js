@@ -5,13 +5,16 @@ import { buildUrl, pageMask, selectPages } from './urls.js';
 import { capture } from './capture.js';
 import { diffPngs } from './diff.js';
 import { writeHtmlReport } from './report.js';
+import { checkBranchHost } from './branch.js';
 
 // Pure entry point shared by the CLI and CI; returns a JSON-serializable summary.
-export async function run(config, { branch, only, blocks, viewports, outDir, log = () => {} }) {
+export async function run(config, { branch, pr, only, blocks, viewports, outDir, log = () => {} }) {
   if (!branch) throw new Error('branch is required');
   const pages = selectPages(config.pages, { only, blocks });
   if (!pages.length) throw new Error('No pages selected');
   const vpNames = viewports?.length ? viewports : Object.keys(config.viewports);
+  await checkBranchHost(config, config.baseline);
+  await checkBranchHost(config, branch);
 
   await mkdir(outDir, { recursive: true });
   const browser = await chromium.launch();
@@ -66,6 +69,7 @@ export async function run(config, { branch, only, blocks, viewports, outDir, log
 
   const summary = {
     branch,
+    ...(pr ? { pr } : {}),
     baseline: config.baseline,
     createdAt: new Date().toISOString(),
     counts: {

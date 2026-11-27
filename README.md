@@ -26,9 +26,14 @@ open out/<branch>-<timestamp>/index.html
 Exit codes: `0` no changes · `1` visual changes · `2` errors.
 
 **Which branch?** `--branch` is a branch on `adobecom/milo`, not a branch in this
-repo. The tool only loads its preview site, so the branch must be pushed to
-`adobecom/milo`. Fork branches aren't supported yet. In the GitHub Action, leave
-"Use workflow from" on `main` and enter the Milo branch in the `branch` input.
+repo. You can also pass a PR number (`7201`, `#7201`) or a PR URL, and the tool
+looks up the PR's branch. The branch must be pushed to `adobecom/milo`; PRs from
+forks are rejected. In the GitHub Action, leave "Use workflow from" on `main` and
+enter the Milo branch or PR in the `branch` input.
+
+Before capturing anything, the tool requests a code file (`codeProbePath`) from
+both preview hosts. Content pages return 200 even for branches that don't exist,
+so without this check a typo would quietly report "no changes."
 
 **Noise check:** `node src/cli.js -b stage` compares stage to itself and should
 report 0 changes. Run it after changing stabilization or adding pages.
@@ -37,6 +42,8 @@ report 0 changes. Run it after changing stabilization or adding pages.
 
 | Key | Purpose |
 |---|---|
+| `repo` | GitHub repo used to resolve PR numbers/URLs to branches (`adobecom/milo`) |
+| `codeProbePath` | Code file requested from each branch host before capturing; a 404 means the branch doesn't exist |
 | `hostTemplate` | Branch preview host, `{branch}` replaced (`.aem.live`; `.aem.page` is 401 headless). `--branch local` uses `localhost:6456` |
 | `contentHost` | Optional: single content host + `?milolibs=<branch>` (consumer sites only) |
 | `baseline` | Baseline branch (default `stage`) |
@@ -54,6 +61,7 @@ report 0 changes. Run it after changing stabilization or adding pages.
 ```
 src/core/   pure library — run(config, options) → summary (no process/CLI concerns)
   run.js        orchestrates pages × viewports, writes report.json + index.html
+  branch.js     PR number/URL → branch; preflight check that the branch host has code
   capture.js    Playwright page load + screenshot
   stabilize.js  freeze animations, prime lazy content, pause videos, wait for fonts/images
   diff.js       pixelmatch + shift-tolerant noise filter, size padding

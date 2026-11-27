@@ -28,6 +28,7 @@ test('run() reports same for identical branches and changed for visual edits', a
 
   const config = {
     hostTemplate: `http://{branch}.localhost:${server.address().port}`,
+    codeProbePath: '/',
     baseline: 'stage',
     threshold: 0.1,
     maxDiffRatio: 0.001,
@@ -42,6 +43,8 @@ test('run() reports same for identical branches and changed for visual edits', a
   assert.equal(changed.results[0].status, 'changed');
   assert.ok(changed.results[0].diffPixels >= 200 * 100);
 
-  const missing = await run(config, { branch: 'missing', outDir: join(outDir, 'missing') });
-  assert.equal(missing.results[0].status, 'error');
+  await assert.rejects(
+    run(config, { branch: 'missing', outDir: join(outDir, 'missing') }),
+    /No code found for branch "missing"/,
+  );
 });

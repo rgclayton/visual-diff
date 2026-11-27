@@ -3,10 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { run } from './core/run.js';
+import { resolveBranch } from './core/branch.js';
 
-const HELP = `Usage: c2-diff --branch <milo-branch> [options]
+const HELP = `Usage: c2-diff --branch <milo-branch | PR number | PR URL> [options]
 
-  --branch, -b    Milo branch to compare against stage (or "local")
+  --branch, -b    Milo branch, PR number/URL, or "local", compared against stage
   --pages, -p     Comma-separated page ids from the config
   --blocks        Comma-separated block names (runs pages using them)
   --viewports     Comma-separated viewport names (default: all)
@@ -36,11 +37,17 @@ if (values.help || !values.branch) {
 
 const config = JSON.parse(await readFile(resolve(values.config), 'utf8'));
 const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-const outDir = resolve(values.out ?? `out/${values.branch.replace(/[^\w-]/g, '_')}-${stamp}`);
 
 try {
+  const { branch, pr } = await resolveBranch(values.branch, {
+    repo: config.repo ?? 'adobecom/milo',
+    token: process.env.GITHUB_TOKEN,
+  });
+  if (pr) console.log(`PR #${pr} → branch ${branch}`);
+  const outDir = resolve(values.out ?? `out/${branch.replace(/[^\w-]/g, '_')}-${stamp}`);
   const summary = await run(config, {
-    branch: values.branch,
+    branch,
+    pr,
     only: list(values.pages),
     blocks: list(values.blocks),
     viewports: list(values.viewports),

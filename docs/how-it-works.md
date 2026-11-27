@@ -91,7 +91,7 @@ and git hooks all read them. Keeping "changed" (1) separate from "broken" (2)
 means automation can treat them differently. For example, "comment on the PR"
 vs. "fail the build."
 
-### Step 2: Pick pages and build URLs (`src/core/urls.js`)
+### Step 2: Resolve the branch, pick pages and build URLs (`src/core/branch.js`, `src/core/urls.js`)
 
 `selectPages()` filters the config by `--pages` / `--blocks` and skips anything
 marked `disabled`.
@@ -105,6 +105,24 @@ branch "MWPW-123_fix" → "mwpw-123-fix" → https://mwpw-123-fix--milo--adobeco
 
 AEM preview hosts only allow lowercase letters, numbers and `-`, so
 `hostSafeBranch()` converts the name.
+
+**Before that, `src/core/branch.js` cleans up the input:**
+
+- `resolveBranch()` accepts a branch name, a PR number or a PR URL. For a PR it
+  asks the GitHub API (`/repos/adobecom/milo/pulls/<n>`) for the PR's branch,
+  and rejects PRs from forks because they have no Milo preview host.
+- `checkBranchHost()` runs at the start of `run()` and requests
+  `/libs/utils/utils.js` from both hosts. This matters because **content pages
+  return 200 for any branch name**, even one that doesn't exist (the content
+  comes from DA, not git). Only code files 404. Without this check, a typo in
+  the branch name would compare stage with stage and say "no changes."
+
+> 🧠 **Lesson learned (from real testing):** Pasting a PR URL into the branch
+> box produced 12 confusing 404 errors. Instead of documenting "don't do that,"
+> we made the tool accept it. **When users make the same mistake, change the
+> tool, not the instructions.** While fixing it we found the more dangerous
+> silent case above. Failing early with one clear message beats 12 errors, or
+> a false pass.
 
 > 🧠 **Lesson learned:** We first used `?milolibs=<branch>` on stage. Every
 > result came back "no change," which looked like a pass. It was actually
