@@ -9,6 +9,10 @@ desktop widths, then pixel-diffs the screenshots and writes an HTML + JSON repor
 > branch hosts are the default. Set `contentHost` to use `milolibs` mode for
 > consumer sites (BACOM, CC, etc.).
 
+**New here?** Read [docs/how-it-works.md](docs/how-it-works.md). It walks
+through the architecture, explains why each piece exists, and ends with a recipe
+and exercises for building similar tools.
+
 ## Quick start
 
 ```sh
