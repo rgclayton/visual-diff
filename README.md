@@ -21,6 +21,11 @@ open out/<branch>-<timestamp>/index.html
 
 Exit codes: `0` no changes · `1` visual changes · `2` errors.
 
+**Which branch?** `--branch` is a branch on `adobecom/milo`, not a branch in this
+repo. The tool only loads its preview site, so the branch must be pushed to
+`adobecom/milo`. Fork branches aren't supported yet. In the GitHub Action, leave
+"Use workflow from" on `main` and enter the Milo branch in the `branch` input.
+
 **Noise check:** `node src/cli.js -b stage` compares stage to itself and should
 report 0 changes. Run it after changing stabilization or adding pages.
 
