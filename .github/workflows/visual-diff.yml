@@ -40,7 +40,7 @@ jobs:
           BRANCH: ${{ inputs.branch }}
           PAGES: ${{ inputs.pages }}
           VIEWPORTS: ${{ inputs.viewports }}
-          # Raises the GitHub API rate limit for PR lookups.
+          # Raises the GitHub API rate limit for PR and drift lookups.
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p out/report
@@ -64,9 +64,12 @@ jobs:
             const r = require('./out/report/report.json');
             const lines = ['## C2 visual diff: stage vs ' + r.branch + (r.pr ? ' (PR #' + r.pr + ')' : ''), '',
               r.counts.changed + ' changed · ' + r.counts.error + ' errors · ' + r.counts.same + ' unchanged', '',
+              ...(r.drift && r.drift.behindBy ? ['> [!WARNING]', '> ' + r.branch + ' is ' + r.drift.behindBy + ' commits behind ' + r.baseline +
+                '. Rows marked *may include stage drift* could come from ' + r.baseline + ', not this branch. Update the branch and rerun.', ''] : []),
+              ...(r.drift && r.drift.error ? ['> [!NOTE]', '> Drift check failed: ' + r.drift.error, ''] : []),
               '| Page | Viewport | Status | Diff |', '|---|---|---|---|',
               ...r.results.filter(x => x.status !== 'same').map(x =>
-                '| ' + x.page + ' | ' + x.viewport + ' | ' + x.status + ' | ' +
+                '| ' + x.page + ' | ' + x.viewport + ' | ' + x.status + (x.driftSuspect ? ' (may include stage drift)' : '') + ' | ' +
                 (x.diffRatio != null ? (x.diffRatio * 100).toFixed(3) + '%' : x.error) + ' |')];
             require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n'));
           "

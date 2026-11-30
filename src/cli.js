@@ -52,10 +52,14 @@ try {
     blocks: list(values.blocks),
     viewports: list(values.viewports),
     outDir,
+    token: process.env.GITHUB_TOKEN,
     log: (m) => console.log(m),
   });
   const { same, changed, error } = summary.counts;
   console.log(`\n${changed} changed · ${error} errors · ${same} unchanged`);
+  if (summary.counts.driftSuspect) {
+    console.log(`⚠ ${summary.counts.driftSuspect} changed may include stage drift; update the branch from ${summary.baseline} and rerun.`);
+  }
   console.log(`Report: ${outDir}/index.html`);
   process.exit(error ? 2 : changed ? 1 : 0);
 } catch (err) {

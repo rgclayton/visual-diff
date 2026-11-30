@@ -4,6 +4,7 @@ import { PNG } from 'pngjs';
 import { buildUrl, selectPages } from '../src/core/urls.js';
 import { diffPngs } from '../src/core/diff.js';
 import { parsePrRef, resolveBranch, checkBranchHost } from '../src/core/branch.js';
+import { classifyDrift, pageDriftFiles, getDrift, scopeDrift } from '../src/core/drift.js';
 
 const REPO = 'adobecom/milo';
 const fakeFetch = (status, body = {}) => async () => ({ ok: status < 400, status, json: async () => body });
@@ -31,6 +32,42 @@ test('checkBranchHost fails when the branch has no code', async () => {
   const cfg = { hostTemplate: 'https://{branch}--milo--adobecom.aem.live', codeProbePath: '/libs/utils/utils.js' };
   await checkBranchHost(cfg, 'stage', fakeFetch(200));
   await assert.rejects(checkBranchHost(cfg, 'typo', fakeFetch(404)), /No code found for branch "typo"/);
+});
+
+test('classifyDrift and pageDriftFiles flag only shared or same-block files', () => {
+  const files = [
+    'libs/c2/styles/styles.css',
+    'libs/c2/blocks/tabs/tabs.css',
+    'libs/blocks/caas/utils.js',
+    'test/blocks/tabs/tabs.test.js',
+    'libs/c2/blocks/tabs/README.md',
+  ];
+  const drift = { behindBy: 3, truncated: false, ...classifyDrift(files) };
+  assert.deepEqual(drift.shared, ['libs/c2/styles/styles.css']);
+  assert.deepEqual(drift.blocks, { tabs: ['libs/c2/blocks/tabs/tabs.css'], caas: ['libs/blocks/caas/utils.js'] });
+  assert.deepEqual(pageDriftFiles(drift, { blocks: ['tabs'] }), ['libs/c2/styles/styles.css', 'libs/c2/blocks/tabs/tabs.css']);
+  assert.deepEqual(Object.keys(scopeDrift(drift, [{ blocks: ['tabs'] }]).blocks), ['tabs']);
+
+  const blockOnly = { behindBy: 3, truncated: false, ...classifyDrift(['libs/c2/blocks/tabs/tabs.js']) };
+  assert.deepEqual(pageDriftFiles(blockOnly, { blocks: ['bento'] }), []);
+  assert.deepEqual(pageDriftFiles({ ...blockOnly, behindBy: 0 }, { blocks: ['tabs'] }), []);
+  assert.equal(pageDriftFiles({ ...blockOnly, truncated: true }, { blocks: ['bento'] }).length, 1);
+});
+
+test('getDrift compares branch...baseline and degrades on errors', async () => {
+  const cfg = { repo: REPO, baseline: 'stage' };
+  let calledUrl;
+  const ok = async (url) => {
+    calledUrl = url;
+    return { ok: true, status: 200, json: async () => ({ ahead_by: 65, files: [{ filename: 'libs/utils/utils.js' }] }) };
+  };
+  const d = await getDrift(cfg, 'rm-font', { fetchImpl: ok });
+  assert.match(calledUrl, /compare\/rm-font\.\.\.stage$/);
+  assert.equal(d.behindBy, 65);
+  assert.deepEqual(d.shared, ['libs/utils/utils.js']);
+  assert.match((await getDrift(cfg, 'x', { fetchImpl: fakeFetch(404) })).error, /HTTP 404/);
+  assert.equal(await getDrift(cfg, 'local'), null);
+  assert.equal(await getDrift({ baseline: 'stage' }, 'x'), null);
 });
 
 const png = (w, h, rgb = [255, 255, 255]) => {

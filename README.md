@@ -35,6 +35,14 @@ Before capturing anything, the tool requests a code file (`codeProbePath`) from
 both preview hosts. Content pages return 200 even for branches that don't exist,
 so without this check a typo would quietly report "no changes."
 
+**Stale branches.** The baseline is today's `stage`, so anything stage gained
+after the branch was created also shows up as a diff. The tool asks the GitHub
+compare API how far the branch is behind stage. When stage has changed shared
+code or a tested page's block since then, that page's `changed` results are
+marked **may include stage drift**, and the report lists the files. To get a
+clean result, merge or rebase stage into the branch and rerun. Set
+`GITHUB_TOKEN` locally to avoid API rate limits; the Action sets it automatically.
+
 **Noise check:** `node src/cli.js -b stage` compares stage to itself and should
 report 0 changes. Run it after changing stabilization or adding pages.
 
@@ -44,6 +52,7 @@ report 0 changes. Run it after changing stabilization or adding pages.
 |---|---|
 | `repo` | GitHub repo used to resolve PR numbers/URLs to branches (`adobecom/milo`) |
 | `codeProbePath` | Code file requested from each branch host before capturing; a 404 means the branch doesn't exist |
+| `driftSharedPaths` | Optional: path prefixes whose stage changes can affect every page (default in `src/core/drift.js`) |
 | `hostTemplate` | Branch preview host, `{branch}` replaced (`.aem.live`; `.aem.page` is 401 headless). `--branch local` uses `localhost:6456` |
 | `contentHost` | Optional: single content host + `?milolibs=<branch>` (consumer sites only) |
 | `baseline` | Baseline branch (default `stage`) |
@@ -62,6 +71,7 @@ report 0 changes. Run it after changing stabilization or adding pages.
 src/core/   pure library — run(config, options) → summary (no process/CLI concerns)
   run.js        orchestrates pages × viewports, writes report.json + index.html
   branch.js     PR number/URL → branch; preflight check that the branch host has code
+  drift.js      how far the branch is behind stage; flags results stage changes could explain
   capture.js    Playwright page load + screenshot
   stabilize.js  freeze animations, prime lazy content, pause videos, wait for fonts/images
   diff.js       pixelmatch + shift-tolerant noise filter, size padding

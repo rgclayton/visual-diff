@@ -116,6 +116,22 @@ AEM preview hosts only allow lowercase letters, numbers and `-`, so
   return 200 for any branch name**, even one that doesn't exist (the content
   comes from DA, not git). Only code files 404. Without this check, a typo in
   the branch name would compare stage with stage and say "no changes."
+- `getDrift()` (`src/core/drift.js`) asks the GitHub compare API
+  (`/compare/<branch>...stage`) how many commits the branch is **behind**
+  stage and which files stage changed since the branch split off. Files under
+  shared paths (`libs/utils/`, `libs/c2/styles/`, global nav/footer…) can affect
+  every page; files under `libs/c2/blocks/<name>/` only affect pages that list
+  that block. A `changed` result on an affected page gets `driftSuspect: true`
+  and the files that explain it.
+
+> 🧠 **Lesson learned:** PR #7182's only visual change was behind a
+> `max-height: 400px` media query that none of our viewports match, yet Bento
+> and Tabs came back "changed." The branch was 65 commits behind stage, and
+> stage had changed `tabs.css` and the shared C2 styles. The baseline is
+> *today's* stage, so **anything stage gained since the branch was created
+> looks like the PR's change.** Preview hosts exist per branch, not per commit,
+> so we can't screenshot the branch's original base. Instead, the tool flags
+> the risk and tells the author to update the branch.
 
 > 🧠 **Lesson learned (from real testing):** Pasting a PR URL into the branch
 > box produced 12 confusing 404 errors. Instead of documenting "don't do that,"
