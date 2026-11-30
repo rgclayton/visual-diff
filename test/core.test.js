@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { PNG } from 'pngjs';
 import { buildUrl, selectPages } from '../src/core/urls.js';
 import { diffPngs } from '../src/core/diff.js';
+import { trimTransparentTail } from '../src/core/capture.js';
 import { parsePrRef, resolveBranch, checkBranchHost } from '../src/core/branch.js';
 import { classifyDrift, pageDriftFiles, getDrift, scopeDrift } from '../src/core/drift.js';
 
@@ -110,6 +111,14 @@ test('diffPngs pads height changes and flags them', () => {
   const d = diffPngs(png(10, 10), png(10, 12, [0, 0, 0]));
   assert.equal(d.sizeChanged, true);
   assert.equal(d.diffPixels, 120);
+});
+
+test('trimTransparentTail crops only unpainted bottom rows', () => {
+  const p = PNG.sync.read(png(4, 10));
+  p.data.fill(0, 4 * 4 * 7);
+  assert.equal(trimTransparentTail(p).height, 7);
+  const full = PNG.sync.read(png(4, 10));
+  assert.equal(trimTransparentTail(full), full);
 });
 
 const gray = (w, h, f) => {

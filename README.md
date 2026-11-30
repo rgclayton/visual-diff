@@ -90,10 +90,10 @@ Each of these caused a false "changed" result during the noise checks:
 - **Parallel captures** starved image loads, so baseline and candidate are captured one after the other.
 - **Lazy images** may not paint in full-page shots, so all images are forced to load eagerly and decode synchronously.
 - **Deferred chrome** (the global footer logo) appears late, so stabilization waits for the DOM to go quiet and for the image count to stop changing.
-- **Very tall full-page shots** (Bento desktop is about 13,000 px) sometimes dropped image rasters, so pages are captured in 2,000 px slices and stitched together.
+- **Very tall full-page shots** (Bento desktop is about 13,000 px) sometimes dropped image rasters, so pages are captured in 2,000 px slices and stitched together. Each slice is recaptured until two consecutive shots match, because CI sometimes captures an image only partly painted at a slice edge.
 - **Sub-pixel resampling** makes image edges differ slightly between loads. A changed pixel is ignored when it falls within the color range of the other image's neighbors, checked in both directions. The diff image paints those pixels orange, and `report.json` records `rawDiffPixels` (before filtering) alongside `diffPixels`.
 - **Video frames** decode nondeterministically, so videos are masked by default.
-- **Martech pixels and iframes** appended to `<body>` come and go, and each adds a 20 px line box below the footer. Body-level `img` and `iframe` elements are hidden.
+- **Measured page height can exceed the painted height** (on CI, 20–77 px), which leaves unpainted rows at the bottom. Trailing fully transparent rows are cropped from the stitched image.
 - **`?milolibs=` is ignored on Milo's own site.** Use branch hosts.
 
 Use `npm run flake -- <page-id> <viewport> [runs]` to check a page before trusting it.

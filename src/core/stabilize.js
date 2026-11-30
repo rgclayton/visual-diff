@@ -6,9 +6,7 @@ const FREEZE_CSS = `
   transition-delay: 0s !important;
   caret-color: transparent !important;
   scroll-behavior: auto !important;
-}
-/* Martech pixels/iframes appended to <body> come and go, each adding a 20px line box. */
-body > img, body > iframe { display: none !important; }`;
+}`;
 
 // Scroll through the page so lazy media and blocks load, then return to top.
 async function primeLazyContent(page) {
