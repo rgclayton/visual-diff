@@ -38,6 +38,20 @@ async function waitForDomQuiet(page, { quietMs = 750, maxMs = 8000 } = {}) {
   }), { quietMs, maxMs });
 }
 
+// Web fonts load lazily per weight/style, so a capture can catch text in the fallback
+// font. Load every declared face up front (capped). Locally installed fonts (e.g. Adobe
+// Clean on Adobe Macs) hide this, so it mostly shows on CI.
+async function loadAllFonts(page) {
+  return page.evaluate(async () => {
+    const pending = [...document.fonts].filter((f) => f.status !== 'loaded')
+      .map((f) => f.load().catch(() => {}));
+    await Promise.race([
+      Promise.all(pending).then(() => document.fonts.ready),
+      new Promise((r) => { setTimeout(r, 10000); }),
+    ]);
+  });
+}
+
 // Load every image and wait for decode; lazy ones may not paint in full-page shots.
 // Hidden images may never load, so each pass is capped.
 async function waitForImages(page) {
@@ -94,6 +108,7 @@ export async function stabilize(page, { settleMs = 500 } = {}) {
   // Repeat until no new images appear (deferred blocks/footer can add more).
   let count = -1;
   for (let pass = 0; pass < 3; pass += 1) {
+    await loadAllFonts(page);
     const next = await waitForImages(page);
     if (next === count) break;
     count = next;

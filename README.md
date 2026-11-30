@@ -92,6 +92,7 @@ Each of these caused a false "changed" result during the noise checks:
 - **Deferred chrome** (the global footer logo) appears late, so stabilization waits for the DOM to go quiet and for the image count to stop changing.
 - **Very tall full-page shots** (Bento desktop is about 13,000 px) sometimes dropped image rasters, so pages are captured in 2,000 px slices and stitched together. Each slice is recaptured until two consecutive shots match, because CI sometimes captures an image only partly painted at a slice edge.
 - **Sub-pixel resampling** makes image edges differ slightly between loads. A changed pixel is ignored when it falls within the color range of the other image's neighbors, checked in both directions. The diff image paints those pixels orange, and `report.json` records `rawDiffPixels` (before filtering) alongside `diffPixels`.
+- **Web fonts load lazily** per weight and style, so CI sometimes captured text in the fallback font. Every declared font face is now loaded before capture. Adobe Macs with Adobe Clean installed locally never use the web fonts, so this only showed on CI.
 - **Video frames** decode nondeterministically, so videos are masked by default.
 - **Measured page height can exceed the painted height** (on CI, 20–77 px), which leaves unpainted rows at the bottom. Trailing fully transparent rows are cropped from the stitched image.
 - **`?milolibs=` is ignored on Milo's own site.** Use branch hosts.
