@@ -20,7 +20,7 @@ test('run() reports same for identical branches and changed for visual edits', a
     res.end(`<!doctype html><body style="margin:0;font:16px sans-serif">${PAGES[branch] ?? ''}</body>`);
   });
   await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
-  const outDir = await mkdtemp(join(tmpdir(), 'c2-diff-'));
+  const outDir = await mkdtemp(join(tmpdir(), 'visual-diff-'));
   t.after(async () => {
     server.close();
     await rm(outDir, { recursive: true, force: true });

@@ -1,4 +1,4 @@
-# c2-visual-diff
+# visual-diff
 
 Visual regression diffs for Milo C2 blocks. Loads each example page from the
 `stage` preview host (baseline) and from the branch's own preview host

@@ -23,7 +23,7 @@ export async function resolveBranch(input, { repo, token, fetchImpl = fetch } = 
   const res = await fetchImpl(`https://api.github.com/repos/${repo}/pulls/${pr}`, {
     headers: {
       accept: 'application/vnd.github+json',
-      'user-agent': 'c2-visual-diff',
+      'user-agent': 'visual-diff',
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
   });

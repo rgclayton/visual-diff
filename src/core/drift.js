@@ -57,7 +57,7 @@ export async function getDrift(config, branch, { token, fetchImpl = fetch } = {}
     const res = await fetchImpl(url, {
       headers: {
         accept: 'application/vnd.github+json',
-        'user-agent': 'c2-visual-diff',
+        'user-agent': 'visual-diff',
         ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
     });

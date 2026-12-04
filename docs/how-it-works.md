@@ -1,4 +1,4 @@
-# How c2-visual-diff works (and how to build one yourself)
+# How visual-diff works (and how to build one yourself)
 
 This guide explains **why** each part exists, **how** it works, and **what went
 wrong along the way**. Read it top to bottom once. Then use the last section as

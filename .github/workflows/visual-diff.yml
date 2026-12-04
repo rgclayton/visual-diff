@@ -77,6 +77,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: c2-visual-diff-report
+          name: visual-diff-report
           path: out/report
           retention-days: 14

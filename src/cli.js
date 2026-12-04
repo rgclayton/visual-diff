@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util';
 import { run } from './core/run.js';
 import { resolveBranch } from './core/branch.js';
 
-const HELP = `Usage: c2-diff --branch <milo-branch | PR number | PR URL> [options]
+const HELP = `Usage: visual-diff --branch <milo-branch | PR number | PR URL> [options]
 
   --branch, -b    Milo branch, PR number/URL, or "local", compared against stage
   --pages, -p     Comma-separated page ids from the config

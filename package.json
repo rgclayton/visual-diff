@@ -1,10 +1,10 @@
 {
-  "name": "c2-visual-diff",
+  "name": "visual-diff",
   "version": "0.1.0",
   "description": "Visual regression diffs for Milo C2 blocks: stage vs. a branch, across viewports.",
   "type": "module",
   "bin": {
-    "c2-diff": "src/cli.js"
+    "visual-diff": "src/cli.js"
   },
   "scripts": {
     "diff": "node src/cli.js",
