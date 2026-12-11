@@ -46,6 +46,15 @@ clean result, merge or rebase stage into the branch and rerun. Set
 **Noise check:** `node src/cli.js -b stage` compares stage to itself and should
 report 0 changes. Run it after changing stabilization or adding pages.
 
+## Hosted reports
+
+Each Action run publishes its report to https://rgclayton.github.io/visual-diff/
+(index of the latest 20 runs), and the run summary links to it. The hosted copy
+leaves out screenshots of unchanged shots to keep the site small; the full set
+is still in the run's `visual-diff-report` artifact. The `gh-pages` branch is
+force-pushed as a single commit on each publish, so old screenshots don't build
+up in git history.
+
 ## Configuration (`config/pages.json`)
 
 | Key | Purpose |
@@ -76,6 +85,7 @@ src/core/   pure library — run(config, options) → summary (no process/CLI co
   stabilize.js  freeze animations, prime lazy content, pause videos, wait for fonts/images
   diff.js       pixelmatch + shift-tolerant noise filter, size padding
   report.js     static HTML report
+  publish.js    adds a report to the GitHub Pages site (latest 20 runs)
 src/cli.js  thin CLI wrapper (args, exit codes)
 .github/workflows/visual-diff.yml  thin CI wrapper (manual dispatch for now)
 ```
@@ -101,9 +111,11 @@ Use `npm run flake -- <page-id> <viewport> [runs]` to check a page before trusti
 
 ## Roadmap
 
-1. Manual runs and stabilization tuning (current)
-2. PR trigger: detect changed `libs/c2/blocks/<name>` → `--blocks`, post PR comment
-3. Hosted reports (GitHub Pages), axe accessibility pass on the same loads
+1. Manual runs and stabilization tuning (done)
+2. Hosted reports on GitHub Pages (current)
+3. PR comment: summary with thumbnails and a link to the hosted report
+4. PR trigger: detect changed `libs/c2/blocks/<name>` → `--blocks`
+5. axe accessibility pass on the same page loads
 
 ## Tests
 

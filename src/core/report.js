@@ -16,11 +16,12 @@ function driftBanner(summary) {
   <ul>${files.map((f) => `<li><code>${esc(f)}</code></li>`).join('')}</ul></details>` : ''}</div>`;
 }
 
-function row(r) {
+function row(r, { sameImages = true } = {}) {
   const drift = r.driftSuspect ? ' <span class="drift">may include stage drift</span>' : '';
   const head = `<h2 class="${r.status}">${esc(r.id)} <span>${r.status}</span>${drift}</h2>
   <p><a href="${esc(r.baselineUrl)}">baseline</a> · <a href="${esc(r.candidateUrl)}">candidate</a></p>`;
   if (r.status === 'error') return `<section>${head}<pre>${esc(r.error)}</pre></section>`;
+  if (r.status === 'same' && !sameImages) return `<section>${head}<p>${r.diffPixels} px (${pct(r.diffRatio)})</p></section>`;
   const size = r.sizeChanged
     ? ` · size ${r.baselineSize.width}×${r.baselineSize.height} → ${r.candidateSize.width}×${r.candidateSize.height}`
     : '';
@@ -32,7 +33,8 @@ function row(r) {
   </div></section>`;
 }
 
-export async function writeHtmlReport(outDir, summary) {
+// sameImages: false omits screenshots for unchanged shots (used for the hosted copy).
+export async function writeHtmlReport(outDir, summary, { sameImages = true } = {}) {
   const order = { changed: 0, error: 1, same: 2 };
   const rows = [...summary.results].sort((a, b) => order[a.status] - order[b.status]);
   const { same, changed, error } = summary.counts;
@@ -48,10 +50,10 @@ h2 span{font-size:12px;padding:2px 8px;border-radius:10px;background:#eee}
 section{border-top:1px solid #ddd;padding-top:12px;margin-top:24px}
 </style>
 <h1>C2 visual diff</h1>
-<p><b>${esc(summary.baseline)}</b> vs <b>${esc(summary.branch)}</b>${summary.pr ? ` (PR #${esc(summary.pr)})` : ''} · ${esc(summary.createdAt)}</p>
+<p><b>${esc(summary.baseline)}</b> vs <b>${esc(summary.branch)}</b>${summary.pr ? ` (PR #${esc(summary.pr)})` : ''} · ${esc(summary.createdAt)}${summary.runUrl ? ` · <a href="${esc(summary.runUrl)}">Action run</a>` : ''}</p>
 <p>${changed} changed · ${error} errors · ${same} unchanged</p>
 ${driftBanner(summary)}
-${rows.map(row).join('\n')}
+${rows.map((r) => row(r, { sameImages })).join('\n')}
 </html>`;
   await writeFile(join(outDir, 'index.html'), html);
 }

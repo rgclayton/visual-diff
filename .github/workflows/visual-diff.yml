@@ -16,9 +16,17 @@ on:
         required: false
         type: string
 
+# Pushes the hosted report to the gh-pages branch.
+permissions:
+  contents: write
+
 jobs:
   diff:
     runs-on: ubuntu-latest
+    # Runs publish to the same gh-pages branch, so don't overlap them.
+    concurrency:
+      group: visual-diff-pages
+      cancel-in-progress: false
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -73,6 +81,30 @@ jobs:
                 (x.diffRatio != null ? (x.diffRatio * 100).toFixed(3) + '%' : x.error) + ' |')];
             require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n'));
           "
+
+      - name: Publish report to GitHub Pages
+        if: always() && hashFiles('out/report/report.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          git clone -q --depth 1 --branch gh-pages "$remote" site || { rm -rf site; mkdir site; }
+          rm -rf site/.git
+          node scripts/publish-pages.mjs out/report site "$RUN_ID" "$RUN_URL"
+          # One orphan commit per publish keeps the branch from growing with old screenshots.
+          cd site
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Publish run $RUN_ID"
+          git push -q -f "$remote" gh-pages
+          url="${PAGES_URL,,}/runs/${RUN_ID}/"
+          printf '\n\n**[View report](%s)** (may take a minute to go live)\n' "$url" >> "$GITHUB_STEP_SUMMARY"
+          echo "Report: $url"
 
       - uses: actions/upload-artifact@v4
         if: always()
